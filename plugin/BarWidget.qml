@@ -25,6 +25,7 @@ BarWidget {
   property bool rated: false
   property bool ratingBusy: false
   property bool revealBusy: false
+  property bool nextBusy: false
   property string rateNote: ""
   property string statusLine: ""
   property string promptSentence: ""
@@ -102,6 +103,7 @@ BarWidget {
   readonly property string workspaceHint: activeWorkspace && activeWorkspace.name ? String(activeWorkspace.name) : ""
   readonly property bool showRevealButton: faceMode === "review" && !faceRevealed && !rated
   readonly property bool showRatings: faceMode === "review" && faceRevealed && !rated
+  readonly property bool showNextButton: (faceMode === "review" && rated) || (faceMode === "new" && faceRevealed)
   readonly property string caption: {
     if (rated && rateNote) return rateNote
     if (statusLine) return statusLine
@@ -161,6 +163,14 @@ BarWidget {
     request("reveal", "")
   }
 
+  function advance() {
+    if (!showNextButton || nextBusy) return
+    nextBusy = true
+    statusLine = ""
+    promptSentence = ""
+    request("next", "")
+  }
+
   function dismiss() {
     wantPopup = false
     popupOpen = false
@@ -204,8 +214,10 @@ BarWidget {
     jobOut = ""
     jobErr = ""
     if (kind === "rate") ratingBusy = true
+    if (kind === "next") nextBusy = true
     var command = [tepiBin]
     if (kind === "rate") command.push("rate", rating, "--json")
+    else if (kind === "next") command.push("today", "--json")
     else if (kind === "prompt") {
       command.push("prompt", "--json")
       if (root.workspaceHint !== "") command.push("--about", root.workspaceHint)
@@ -253,6 +265,7 @@ BarWidget {
     jobErr = ""
     ratingBusy = false
     revealBusy = false
+    nextBusy = false
     var payload = null
     if (exitCode === 0 && text) {
       try {
@@ -273,6 +286,31 @@ BarWidget {
     }
     if (kind === "today") {
       if ((payload.word && payload.word.lemma) || payload.mode === "empty") card = payload
+      return
+    }
+    if (kind === "next") {
+      if ((payload.word && payload.word.lemma) || payload.mode === "empty") card = payload
+      var nextFace = faceFrom(payload)
+      if (!nextFace) return
+      rated = false
+      rateNote = ""
+      statusLine = ""
+      promptSentence = ""
+      if (payload.mode === "review" && payload.revealed !== true) {
+        face = nextFace
+        faceRevealed = false
+        popupOpen = true
+        return
+      }
+      if (payload.mode === "new" && payload.revealed !== true) {
+        wantPopup = true
+        request("reveal", "")
+        return
+      }
+      face = nextFace
+      faceRevealed = true
+      popupOpen = true
+      requestPrompt()
       return
     }
     if (kind === "reveal") {
@@ -432,8 +470,11 @@ BarWidget {
         if (event.key === Qt.Key_Escape) {
           root.dismiss()
           event.accepted = true
-        } else if (root.showRevealButton && event.key === Qt.Key_Space) {
+        } else if (root.showRevealButton && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
           root.revealInPopup()
+          event.accepted = true
+        } else if (root.showNextButton && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+          root.advance()
           event.accepted = true
         } else if (root.showRatings && event.key === Qt.Key_1) {
           root.rate("known")
@@ -480,6 +521,7 @@ BarWidget {
           width: parent.width
           textFormat: Text.PlainText
           text: {
+            if (root.facePromptMode === "word") return root.faceLemma
             if (root.facePromptMode === "sentence") return root.faceSentence
             if (root.facePromptMode === "cloze") return root.faceCloze
             return root.faceSentenceGloss || root.faceGloss
@@ -649,13 +691,26 @@ BarWidget {
         }
       }
 
-      Button {
-        text: "Open Web"
-        foreground: root.popupInk
-        enabled: !webProc.running
-        opacity: enabled ? 1 : 0.4
-        onClicked: {
-          if (!webProc.running) webProc.running = true
+      Row {
+        spacing: Style.space(6)
+
+        Button {
+          visible: root.showNextButton
+          text: "Next (Space)"
+          foreground: root.popupInk
+          enabled: !root.nextBusy
+          opacity: enabled ? 1 : 0.4
+          onClicked: root.advance()
+        }
+
+        Button {
+          text: "Open Web"
+          foreground: root.popupInk
+          enabled: !webProc.running
+          opacity: enabled ? 1 : 0.4
+          onClicked: {
+            if (!webProc.running) webProc.running = true
+          }
         }
       }
     }
