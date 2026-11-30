@@ -464,23 +464,6 @@ BarWidget {
       id: column
       width: parent.width
       spacing: Style.space(8)
-      focus: root.popupOpen
-
-      Keys.onPressed: function(event) {
-        if (event.key === Qt.Key_Escape) {
-          root.dismiss()
-          event.accepted = true
-        } else if (root.showRatings && event.key === Qt.Key_1) {
-          root.rate("known")
-          event.accepted = true
-        } else if (root.showRatings && event.key === Qt.Key_2) {
-          root.rate("fuzzy")
-          event.accepted = true
-        } else if (root.showRatings && event.key === Qt.Key_3) {
-          root.rate("missed")
-          event.accepted = true
-        }
-      }
 
       Row {
         width: column.width
@@ -662,21 +645,21 @@ BarWidget {
           spacing: Style.space(6)
 
           Button {
-            text: "Known (1)"
+            text: "Known"
             foreground: root.popupInk
             enabled: !root.ratingBusy
             opacity: enabled ? 1 : 0.4
             onClicked: root.rate("known")
           }
           Button {
-            text: "Fuzzy (2)"
+            text: "Fuzzy"
             foreground: root.popupInk
             enabled: !root.ratingBusy
             opacity: enabled ? 1 : 0.4
             onClicked: root.rate("fuzzy")
           }
           Button {
-            text: "Missed (3)"
+            text: "Missed"
             foreground: root.popupInk
             enabled: !root.ratingBusy
             opacity: enabled ? 1 : 0.4
