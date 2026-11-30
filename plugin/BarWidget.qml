@@ -470,12 +470,6 @@ BarWidget {
         if (event.key === Qt.Key_Escape) {
           root.dismiss()
           event.accepted = true
-        } else if (root.showRevealButton && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
-          root.revealInPopup()
-          event.accepted = true
-        } else if (root.showNextButton && (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
-          root.advance()
-          event.accepted = true
         } else if (root.showRatings && event.key === Qt.Key_1) {
           root.rate("known")
           event.accepted = true
@@ -556,7 +550,7 @@ BarWidget {
         }
 
         Button {
-          text: "Reveal (Space)"
+          text: "Reveal"
           foreground: root.popupInk
           enabled: !root.revealBusy
           opacity: enabled ? 1 : 0.4
@@ -696,7 +690,7 @@ BarWidget {
 
         Button {
           visible: root.showNextButton
-          text: "Next (Space)"
+          text: "Next"
           foreground: root.popupInk
           enabled: !root.nextBusy
           opacity: enabled ? 1 : 0.4
